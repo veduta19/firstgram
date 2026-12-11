@@ -331,6 +331,7 @@ def test_upl(message):
         bot.send_message(message.chat.id, f"❌ Помилка: {e}")
 
 
+
 # Тест отримання календаря U19
 @bot.message_handler(commands=['testu19'])
 def test_u19(message):
@@ -346,19 +347,15 @@ def test_u19(message):
             page_html = response.read().decode("utf-8")
 
         soup = BeautifulSoup(page_html, "html.parser")
-        for i, table in enumerate(tables):
-    table_text = table.get_text(" ", strip=True)
-
-    bot.send_message(
-        message.chat.id,
-        f"📋 ТАБЛИЦЯ {i + 1}:\n{table_text[:700]}"
-    )
         tables = soup.find_all("table")
 
-        bot.send_message(
-            message.chat.id,
-            f"🔎 Знайдено таблиць на сторінці: {len(tables)}"
-        )
+        for i, table in enumerate(tables):
+            table_text = table.get_text(" ", strip=True)
+
+            bot.send_message(
+                message.chat.id,
+                f"📋 ТАБЛИЦЯ {i + 1}:\n{table_text[:700]}"
+            )
 
         page_text = soup.get_text(" ", strip=True)
 
