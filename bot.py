@@ -330,6 +330,7 @@ def test_upl(message):
     except Exception as e:
         bot.send_message(message.chat.id, f"❌ Помилка: {e}")
 
+
 # Тест отримання календаря U19
 @bot.message_handler(commands=['testu19'])
 def test_u19(message):
@@ -347,10 +348,11 @@ def test_u19(message):
         soup = BeautifulSoup(page_html, "html.parser")
         tables = soup.find_all("table")
 
-bot.send_message(
-    message.chat.id,
-    f"🔎 Знайдено таблиць на сторінці: {len(tables)}"
-)
+        bot.send_message(
+            message.chat.id,
+            f"🔎 Знайдено таблиць на сторінці: {len(tables)}"
+        )
+
         page_text = soup.get_text(" ", strip=True)
 
         if "Шахтар Донецьк" not in page_text:
@@ -370,6 +372,7 @@ bot.send_message(
             message.chat.id,
             f"❌ Помилка отримання U19: {e}"
         )
+
 
 # Отримання матчів обраної ліги
 @bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
