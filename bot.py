@@ -282,7 +282,7 @@ def ukraine_selection(call):
     bot.answer_callback_query(call.id)
     bot.send_message(call.message.chat.id, text)
 
-# Перевірка підключення до офіційного сайту УПЛ
+# Перевірка вмісту таблиць на сайті УПЛ
 @bot.message_handler(commands=['testupl'])
 def test_upl(message):
     url = "https://upl.ua/ua"
@@ -296,22 +296,26 @@ def test_upl(message):
         with urllib.request.urlopen(request, timeout=20) as response:
             html = response.read().decode("utf-8", errors="ignore")
 
-        if "<table" in html:
-            bot.send_message(
-                message.chat.id,
-                "✅ Підключення до сайту УПЛ працює!\n"
-                "На сторінці знайдено HTML-таблицю."
-            )
-        else:
-            bot.send_message(
-                message.chat.id,
-                "⚠️ Сайт відкривається, але таблицю поки не вдалося знайти."
-            )
+        soup = BeautifulSoup(html, "html.parser")
+        tables = soup.find_all("table")
+
+        if not tables:
+            bot.send_message(message.chat.id, "Таблиць не знайдено.")
+            return
+
+        result = "🔎 ТАБЛИЦІ НА САЙТІ УПЛ\n\n"
+
+        for i, table in enumerate(tables[:3], 1):
+            text = table.get_text(" ", strip=True)
+
+            result += f"Таблиця {i}:\n{text[:900]}\n\n"
+
+        bot.send_message(message.chat.id, result)
 
     except Exception as e:
         bot.send_message(
             message.chat.id,
-            f"❌ Помилка підключення до УПЛ:\n{e}"
+            f"❌ Помилка: {e}"
         )
 # Отримання матчів обраної ліги
 @bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
