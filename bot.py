@@ -504,6 +504,88 @@ def show_upl_table(message):
             message.chat.id,
             f"❌ Помилка отримання таблиці УПЛ:\n{e}"
         )
+        
+# Календар матчів Української Прем'єр-ліги
+@bot.message_handler(commands=['uplmatches'])
+def upl_matches(message):
+    url = "https://upl.ua/ua/tournaments/games"
+
+    clubs = [
+        "Лівий Берег", "Чорноморець", "Епіцентр",
+        "Полісся", "Шахтар", "Динамо", "Карпати",
+        "Харків", "Буковина", "Колос", "Кривбас",
+        "Кудрівка", "Оболонь", "Верес", "Зоря", "ЛНЗ"
+    ]
+
+    try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        with urllib.request.urlopen(request, timeout=20) as response:
+            html = response.read().decode("utf-8", errors="ignore")
+
+        soup = BeautifulSoup(html, "html.parser")
+        page_text = soup.get_text(" ", strip=True)
+
+        dates = list(re.finditer(
+            r'(?:Пн|Вт|Ср|Чт|Пт|Сб|Нд),\s*\d{2}\.\d{2}\.\d{4}',
+            page_text
+        ))
+
+        club_pattern = "|".join(
+            re.escape(club) for club in sorted(clubs, key=len, reverse=True)
+        )
+
+        match_pattern = re.compile(
+            rf'UPL\s+(\d+)\s+({club_pattern})\s+'
+            rf'(?:(\d+)\s+:\s+(\d+)|(\d{{1,2}}:\d{{2}}))\s+'
+            rf'({club_pattern})'
+        )
+
+        result = "🇺🇦 КАЛЕНДАР УПЛ\n\n"
+
+        for i, date_match in enumerate(dates):
+            start = date_match.end()
+            end = dates[i + 1].start() if i + 1 < len(dates) else len(page_text)
+
+            section = page_text[start:end]
+            matches = list(match_pattern.finditer(section))
+
+            if not matches:
+                continue
+
+            result += f"📅 {date_match.group()}\n"
+
+            for match in matches:
+                round_number = match.group(1)
+                home = match.group(2)
+                away = match.group(6)
+
+                if match.group(5):
+                    score = match.group(5)
+                else:
+                    score = f"{match.group(3)} : {match.group(4)}"
+
+                result += (
+                    f"🏆 {round_number} тур\n"
+                    f"⚽ {home} — {away}\n"
+                    f"Результат / час: {score}\n\n"
+                )
+
+        if result == "🇺🇦 КАЛЕНДАР УПЛ\n\n":
+            bot.send_message(
+                message.chat.id,
+                "Матчі УПЛ не вдалося розпізнати."
+            )
+            return
+
+        bot.send_message(message.chat.id, result[:4000])
+
+    except Exception as e:
+        bot.send_message(message.chat.id, f"❌ Помилка: {e}")
+
 
 
 
