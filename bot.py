@@ -273,6 +273,20 @@ def ukraine_selection(call):
             "турнірна таблиця та бомбардири."
         )
 
+    elif competition == "ukr_u19":
+        text = (
+            "⚽ Чемпіонат U19\n\n"
+            "Тут будуть календар матчів, результати, "
+            "турнірна таблиця та бомбардири."
+        )
+
+    elif competition == "ukr_pfl":
+        text = (
+            "🏆 Професійна футбольна ліга\n\n"
+            "Тут будуть матчі Першої та Другої ліг, "
+            "результати й турнірні таблиці."
+        )
+
     elif competition == "ukr_nlm":
         text = (
             "🏆 Національна ліга майбутнього\n\n"
@@ -286,7 +300,6 @@ def ukraine_selection(call):
 
     bot.answer_callback_query(call.id)
     bot.send_message(call.message.chat.id, text)
-
 
 # Перевірка календаря матчів УПЛ
 @bot.message_handler(commands=['testupl'])
