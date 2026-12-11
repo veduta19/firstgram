@@ -282,10 +282,11 @@ def ukraine_selection(call):
     bot.answer_callback_query(call.id)
     bot.send_message(call.message.chat.id, text)
 
-# Перевірка вмісту таблиць на сайті УПЛ
+
+# Перевірка календаря матчів УПЛ
 @bot.message_handler(commands=['testupl'])
 def test_upl(message):
-    url = "https://upl.ua/ua/tournaments/championship/432/calendar"
+    url = "https://upl.ua/ua/tournaments/games"
 
     try:
         request = urllib.request.Request(
@@ -297,26 +298,20 @@ def test_upl(message):
             html = response.read().decode("utf-8", errors="ignore")
 
         soup = BeautifulSoup(html, "html.parser")
-        tables = soup.find_all("table")
+        page_text = soup.get_text(" ", strip=True)
 
-        if not tables:
-            bot.send_message(message.chat.id, "Таблиць не знайдено.")
+        if "UPL" not in page_text:
+            bot.send_message(message.chat.id, "Матчі УПЛ не знайдено.")
             return
 
-        result = "🔎 ТАБЛИЦІ НА САЙТІ УПЛ\n\n"
-
-        for i, table in enumerate(tables[:3], 1):
-            text = table.get_text(" ", strip=True)
-
-            result += f"Таблиця {i}:\n{text[:900]}\n\n"
+        result = "⚽ ТЕКСТ КАЛЕНДАРЯ УПЛ:\n\n"
+        result += page_text[:3500]
 
         bot.send_message(message.chat.id, result)
 
     except Exception as e:
-        bot.send_message(
-            message.chat.id,
-            f"❌ Помилка: {e}"
-        )
+        bot.send_message(message.chat.id, f"❌ Помилка: {e}")
+
 # Отримання матчів обраної ліги
 @bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
 def get_matches(call):
