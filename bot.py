@@ -281,7 +281,37 @@ def ukraine_selection(call):
     bot.answer_callback_query(call.id)
     bot.send_message(call.message.chat.id, text)
 
+# Перевірка підключення до офіційного сайту УПЛ
+@bot.message_handler(commands=['testupl'])
+def test_upl(message):
+    url = "https://upl.ua/ua/tournaments/championship?id=432&tab=table"
 
+    try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        with urllib.request.urlopen(request, timeout=20) as response:
+            html = response.read().decode("utf-8", errors="ignore")
+
+        if "Полісся" in html:
+            bot.send_message(
+                message.chat.id,
+                "✅ Підключення до сайту УПЛ працює!\n"
+                "Дані турнірної таблиці доступні."
+            )
+        else:
+            bot.send_message(
+                message.chat.id,
+                "⚠️ Сайт відкривається, але таблицю поки не вдалося знайти."
+            )
+
+    except Exception as e:
+        bot.send_message(
+            message.chat.id,
+            f"❌ Помилка підключення до УПЛ:\n{e}"
+        )
 # Отримання матчів обраної ліги
 @bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
 def get_matches(call):
