@@ -4,7 +4,9 @@ import os
 from dotenv import load_dotenv
 from telebot import types
 import random
-
+import json
+import urllib.request
+import urllib.error
 # Завантаження токена з файлу .env
 load_dotenv()
 TOKEN = os.getenv("BOT_TOKEN")
@@ -63,7 +65,8 @@ def help_command(message):
         "📖 Правила вікторини:\n\n"
         "/start — початок роботи\n"
         "/help — допомога\n"
-        "/quiz — почати вікторину\n\n"
+        "/quiz — почати вікторину\n"
+"/matches — актуальні футбольні матчі\n\n"
         "Відповідай на 5 запитань і набирай бали!"
     )
 
@@ -141,6 +144,88 @@ def check_answer(message):
 
     send_question(message.chat.id, user_id)
 
+
+# Команда для перегляду актуальних матчів
+@bot.message_handler(commands=['matches'])
+def show_matches(message):
+    url = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+
+    try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        with urllib.request.urlopen(request, timeout=15) as response:
+            data = json.loads(response.read().decode("utf-8"))
+
+        events = data.get("events", [])
+
+        if not events:
+            bot.send_message(
+                message.chat.id,
+                "⚽ Сьогодні матчів у Прем'єр-лізі Англії немає."
+            )
+            return
+
+        result = "⚽ МАТЧІ ПРЕМ'ЄР-ЛІГИ АНГЛІЇ\n\n"
+
+        count = 0
+
+        for event in events[:10]:
+            competitions = event.get("competitions", [])
+
+            if not competitions:
+                continue
+
+            teams = competitions[0].get("competitors", [])
+
+            home = next(
+                (t for t in teams if t.get("homeAway") == "home"),
+                None
+            )
+            away = next(
+                (t for t in teams if t.get("homeAway") == "away"),
+                None
+            )
+
+            if not home or not away:
+                continue
+
+            home_name = home["team"]["displayName"]
+            away_name = away["team"]["displayName"]
+
+            home_score = home.get("score", "-")
+            away_score = away.get("score", "-")
+
+            status = event.get("status", {}).get("type", {})
+            match_status = status.get("shortDetail", "Статус невідомий")
+
+            result += (
+                f"🏟 {home_name} — {away_name}\n"
+                f"⚽ Рахунок: {home_score} : {away_score}\n"
+                f"🕒 {match_status}\n\n"
+            )
+
+            count += 1
+
+        if count == 0:
+            result = "Не вдалося знайти інформацію про матчі."
+
+        bot.send_message(message.chat.id, result)
+
+    except urllib.error.URLError:
+        bot.send_message(
+            message.chat.id,
+            "❌ Не вдалося підключитися до футбольного API."
+        )
+
+    except Exception as error:
+        print("Помилка:", error)
+        bot.send_message(
+            message.chat.id,
+            "❌ Сталася помилка під час отримання результатів."
+        )
 
 # Запуск бота
 print("Футбольна вікторина запущена!")
