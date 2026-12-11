@@ -1,6 +1,7 @@
 
 import telebot
 import re
+import html
 import os
 from dotenv import load_dotenv
 from telebot import types
