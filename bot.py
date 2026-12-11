@@ -330,6 +330,41 @@ def test_upl(message):
     except Exception as e:
         bot.send_message(message.chat.id, f"❌ Помилка: {e}")
 
+# Тест отримання календаря U19
+@bot.message_handler(commands=['testu19'])
+def test_u19(message):
+    url = "https://u19.uaf.ua/tournaments/natsionalna-liha-u19"
+
+    try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        with urllib.request.urlopen(request, timeout=20) as response:
+            page_html = response.read().decode("utf-8")
+
+        soup = BeautifulSoup(page_html, "html.parser")
+        page_text = soup.get_text(" ", strip=True)
+
+        if "Шахтар Донецьк" not in page_text:
+            bot.send_message(
+                message.chat.id,
+                "❌ Календар U19 не знайдено в HTML сторінки."
+            )
+            return
+
+        result = "⚽ ТЕСТ КАЛЕНДАРЯ U19:\n\n"
+        result += page_text[:3000]
+
+        bot.send_message(message.chat.id, result)
+
+    except Exception as e:
+        bot.send_message(
+            message.chat.id,
+            f"❌ Помилка отримання U19: {e}"
+        )
+
 # Отримання матчів обраної ліги
 @bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
 def get_matches(call):
