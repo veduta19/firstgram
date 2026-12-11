@@ -228,6 +228,59 @@ def show_matches(message):
         reply_markup=markup
     )
 
+# Українські футбольні змагання
+UKRAINE_MENU = {
+    "ukr_upl": "🇺🇦 Українська Прем'єр-ліга",
+    "ukr_nlm": "🏆 Національна ліга майбутнього (НЛМ)"
+}
+
+
+# Меню українського футболу
+@bot.message_handler(commands=['ukraine'])
+def show_ukraine(message):
+    markup = types.InlineKeyboardMarkup(row_width=1)
+
+    for key, name in UKRAINE_MENU.items():
+        markup.add(
+            types.InlineKeyboardButton(
+                name,
+                callback_data=f"ukraine:{key}"
+            )
+        )
+
+    bot.send_message(
+        message.chat.id,
+        "🇺🇦 Обери українське футбольне змагання:",
+        reply_markup=markup
+    )
+
+
+# Обробка вибору українського змагання
+@bot.callback_query_handler(func=lambda call: call.data.startswith("ukraine:"))
+def ukraine_selection(call):
+    competition = call.data.split(":")[1]
+
+    if competition == "ukr_upl":
+        text = (
+            "🇺🇦 Українська Прем'єр-ліга\n\n"
+            "Тут будуть календар матчів, результати, "
+            "турнірна таблиця та бомбардири."
+        )
+
+    elif competition == "ukr_nlm":
+        text = (
+            "🏆 Національна ліга майбутнього\n\n"
+            "Тут будуть дивізіони, вікові категорії, "
+            "календар матчів, результати та таблиці."
+        )
+
+    else:
+        bot.answer_callback_query(call.id, "Невідомий турнір")
+        return
+
+    bot.answer_callback_query(call.id)
+    bot.send_message(call.message.chat.id, text)
+
 
 # Отримання матчів обраної ліги
 @bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
