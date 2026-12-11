@@ -7,6 +7,7 @@ import random
 import json
 import urllib.request
 import urllib.error
+from bs4 import BeautifulSoup
 # Завантаження токена з файлу .env
 load_dotenv()
 TOKEN = os.getenv("BOT_TOKEN")
