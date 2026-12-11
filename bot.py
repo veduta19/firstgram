@@ -345,6 +345,12 @@ def test_u19(message):
             page_html = response.read().decode("utf-8")
 
         soup = BeautifulSoup(page_html, "html.parser")
+        tables = soup.find_all("table")
+
+bot.send_message(
+    message.chat.id,
+    f"🔎 Знайдено таблиць на сторінці: {len(tables)}"
+)
         page_text = soup.get_text(" ", strip=True)
 
         if "Шахтар Донецьк" not in page_text:
