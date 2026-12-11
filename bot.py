@@ -144,11 +144,52 @@ def check_answer(message):
 
     send_question(message.chat.id, user_id)
 
+# Вибір футбольної ліги
+LEAGUES = {
+    "eng.1": "🏴 Англійська Прем'єр-ліга",
+    "esp.1": "🇪🇸 Іспанська Ла Ліга",
+    "ger.1": "🇩🇪 Німецька Бундесліга",
+    "ita.1": "🇮🇹 Італійська Серія А",
+    "fra.1": "🇫🇷 Французька Ліга 1",
+    "uefa.champions": "🏆 Ліга чемпіонів"
+}
 
-# Команда для перегляду актуальних матчів
+
+# Команда для вибору ліги
 @bot.message_handler(commands=['matches'])
 def show_matches(message):
-    url = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+    markup = types.InlineKeyboardMarkup(row_width=2)
+
+    for league_id, league_name in LEAGUES.items():
+        markup.add(
+            types.InlineKeyboardButton(
+                league_name,
+                callback_data=f"matches:{league_id}"
+            )
+        )
+
+    bot.send_message(
+        message.chat.id,
+        "⚽ Обери чемпіонат, матчі якого хочеш переглянути:",
+        reply_markup=markup
+    )
+
+
+# Отримання матчів обраної ліги
+@bot.callback_query_handler(func=lambda call: call.data.startswith("matches:"))
+def get_matches(call):
+    league_id = call.data.split(":")[1]
+
+    if league_id not in LEAGUES:
+        bot.answer_callback_query(call.id, "Невідома ліга")
+        return
+
+    bot.answer_callback_query(call.id, "Завантажую матчі...")
+
+    url = (
+        "https://site.api.espn.com/apis/site/v2/sports/soccer/"
+        + league_id + "/scoreboard"
+    )
 
     try:
         request = urllib.request.Request(
@@ -163,22 +204,21 @@ def show_matches(message):
 
         if not events:
             bot.send_message(
-                message.chat.id,
-                "⚽ Сьогодні матчів у Прем'єр-лізі Англії немає."
+                call.message.chat.id,
+                f"⚽ Зараз немає доступних матчів:\n{LEAGUES[league_id]}"
             )
             return
 
-        result = "⚽ МАТЧІ ПРЕМ'ЄР-ЛІГИ АНГЛІЇ\n\n"
+        result = f"{LEAGUES[league_id]}\n\n"
 
-        count = 0
-
-        for event in events[:10]:
+        for event in events[:8]:
             competitions = event.get("competitions", [])
 
             if not competitions:
                 continue
 
-            teams = competitions[0].get("competitors", [])
+            competition = competitions[0]
+            teams = competition.get("competitors", [])
 
             home = next(
                 (t for t in teams if t.get("homeAway") == "home"),
@@ -192,8 +232,8 @@ def show_matches(message):
             if not home or not away:
                 continue
 
-            home_name = home["team"]["displayName"]
-            away_name = away["team"]["displayName"]
+            home_name = home.get("team", {}).get("displayName", "Невідомо")
+            away_name = away.get("team", {}).get("displayName", "Невідомо")
 
             home_score = home.get("score", "-")
             away_score = away.get("score", "-")
@@ -201,31 +241,62 @@ def show_matches(message):
             status = event.get("status", {}).get("type", {})
             match_status = status.get("shortDetail", "Статус невідомий")
 
+            venue = competition.get("venue", {})
+            venue_name = venue.get("fullName", "Немає інформації")
+
+            address = venue.get("address", {})
+            city = address.get("city", "Невідомо")
+            country = address.get("country", "")
+
+            stadium_location = city
+            if country:
+                stadium_location += ", " + country
+
+            match_date = event.get("date", "Немає інформації")
+
             result += (
-                f"🏟 {home_name} — {away_name}\n"
-                f"⚽ Рахунок: {home_score} : {away_score}\n"
-                f"🕒 {match_status}\n\n"
+                f"⚽ {home_name} — {away_name}\n"
+                f"📊 Рахунок: {home_score} : {away_score}\n"
+                f"🕒 Статус: {match_status}\n"
+                f"📅 Дата: {match_date}\n"
+                f"🏟 Стадіон: {venue_name}\n"
+                f"📍 Місто: {stadium_location}\n"
             )
 
-            count += 1
+            attendance = competition.get("attendance")
+            if attendance:
+                result += f"👥 Глядачі: {attendance:,}\n"
 
-        if count == 0:
-            result = "Не вдалося знайти інформацію про матчі."
+            officials = competition.get("officials", [])
+            if officials:
+                referee = officials[0].get("displayName", "Невідомо")
+                result += f"👨‍⚖️ Суддя: {referee}\n"
 
-        bot.send_message(message.chat.id, result)
+            result += "\n--------------------\n\n"
+
+        if result == f"{LEAGUES[league_id]}\n\n":
+            result = "Не вдалося отримати інформацію про матчі."
+
+        bot.send_message(
+            call.message.chat.id,
+            result
+        )
 
     except urllib.error.URLError:
         bot.send_message(
-            message.chat.id,
+            call.message.chat.id,
             "❌ Не вдалося підключитися до футбольного API."
         )
 
     except Exception as error:
-        print("Помилка:", error)
+        print("Помилка матчів:", error)
         bot.send_message(
-            message.chat.id,
-            "❌ Сталася помилка під час отримання результатів."
+            call.message.chat.id,
+            "❌ Сталася помилка під час отримання матчів."
         )
+
+
+
 
 # Запуск бота
 print("Футбольна вікторина запущена!")
