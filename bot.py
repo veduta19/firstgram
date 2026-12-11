@@ -506,7 +506,7 @@ def show_upl_table(message):
             f"❌ Помилка отримання таблиці УПЛ:\n{e}"
         )
         
-# Календар матчів Української Прем'єр-ліги
+# Оформлений календар матчів УПЛ
 @bot.message_handler(commands=['uplmatches'])
 def upl_matches(message):
     url = "https://upl.ua/ua/tournaments/games"
@@ -525,9 +525,9 @@ def upl_matches(message):
         )
 
         with urllib.request.urlopen(request, timeout=20) as response:
-            html = response.read().decode("utf-8", errors="ignore")
+            page = response.read().decode("utf-8", errors="ignore")
 
-        soup = BeautifulSoup(html, "html.parser")
+        soup = BeautifulSoup(page, "html.parser")
         page_text = soup.get_text(" ", strip=True)
 
         dates = list(re.finditer(
@@ -536,16 +536,21 @@ def upl_matches(message):
         ))
 
         club_pattern = "|".join(
-            re.escape(club) for club in sorted(clubs, key=len, reverse=True)
+            re.escape(club)
+            for club in sorted(clubs, key=len, reverse=True)
         )
 
         match_pattern = re.compile(
             rf'UPL\s+(\d+)\s+({club_pattern})\s+'
-            rf'(?:(\d+)\s+:\s+(\d+)|(\d{{1,2}}:\d{{2}}))\s+'
+            rf'(\d{{1,2}}:\d{{1,2}})\s+'
             rf'({club_pattern})'
+            rf'(.*?)(?=\s+(?:UPL|UPL2|U19)\s+\d+\s+|$)'
         )
 
-        result = "🇺🇦 КАЛЕНДАР УПЛ\n\n"
+        result = "🇺🇦 <b>УКРАЇНСЬКА ПРЕМ'ЄР-ЛІГА</b>\n"
+        result += "⚽ <i>Календар матчів</i>\n\n"
+
+        found = 0
 
         for i, date_match in enumerate(dates):
             start = date_match.end()
@@ -557,37 +562,71 @@ def upl_matches(message):
             if not matches:
                 continue
 
-            result += f"📅 {date_match.group()}\n"
+            result += f"📅 <b>{html.escape(date_match.group())}</b>\n"
 
             for match in matches:
                 round_number = match.group(1)
                 home = match.group(2)
-                away = match.group(6)
+                score_or_time = match.group(3)
+                away = match.group(4)
+                stadium = match.group(5).strip()
 
-                if match.group(5):
-                    score = match.group(5)
+                if re.fullmatch(r'\d{2}:\d{2}', score_or_time):
+                    status = "🕒 Заплановано"
+                    score_text = score_or_time
                 else:
-                    score = f"{match.group(3)} : {match.group(4)}"
+                    status = "🏁 Завершено"
+                    score_text = score_or_time
 
                 result += (
-                    f"🏆 {round_number} тур\n"
-                    f"⚽ {home} — {away}\n"
-                    f"Результат / час: {score}\n\n"
+                    f"🏆 <b>{round_number} тур</b>\n"
+                    f"<b>{html.escape(home)}</b> "
+                    f"⚽ <b>{html.escape(score_text)}</b> ⚽ "
+                    f"<b>{html.escape(away)}</b>\n"
+                    f"{status}\n"
                 )
 
-        if result == "🇺🇦 КАЛЕНДАР УПЛ\n\n":
+                if stadium:
+                    result += f"🏟 {html.escape(stadium)}\n"
+
+                result += "\n"
+                found += 1
+
+        if found == 0:
             bot.send_message(
                 message.chat.id,
-                "Матчі УПЛ не вдалося розпізнати."
+                "На жаль, матчі УПЛ не вдалося знайти."
             )
             return
 
-        bot.send_message(message.chat.id, result[:4000])
+        result += "━━━━━━━━━━━━━━\n"
+        result += "🔄 Дані отримані з офіційного сайту УПЛ"
+
+        # Надсилаємо повідомлення частинами,
+        # щоб не перевищити обмеження Telegram.
+        while result:
+            if len(result) <= 4000:
+                chunk = result
+                result = ""
+            else:
+                split_at = result.rfind("\n\n", 0, 4000)
+                if split_at == -1:
+                    split_at = 4000
+
+                chunk = result[:split_at]
+                result = result[split_at:].lstrip()
+
+            bot.send_message(
+                message.chat.id,
+                chunk,
+                parse_mode="HTML"
+            )
 
     except Exception as e:
-        bot.send_message(message.chat.id, f"❌ Помилка: {e}")
-
-
+        bot.send_message(
+            message.chat.id,
+            f"❌ Помилка отримання календаря: {e}"
+        )
 
 
 
