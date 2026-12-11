@@ -542,7 +542,7 @@ def upl_matches(message):
 
         match_pattern = re.compile(
             rf'UPL\s+(\d+)\s+({club_pattern})\s+'
-            rf'(\d{{1,2}}:\d{{1,2}})\s+'
+            rf'(\d{{1,2}}\s*:\s*\d{{1,2}})\s+'
             rf'({club_pattern})'
             rf'(.*?)(?=\s+(?:UPL|UPL2|U19)\s+\d+\s+|$)'
         )
