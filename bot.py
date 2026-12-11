@@ -296,11 +296,11 @@ def test_upl(message):
         with urllib.request.urlopen(request, timeout=20) as response:
             html = response.read().decode("utf-8", errors="ignore")
 
-        if "Полісся" in html:
+        if "Полісся" in html and "Динамо" in html:
             bot.send_message(
                 message.chat.id,
                 "✅ Підключення до сайту УПЛ працює!\n"
-                "Дані турнірної таблиці доступні."
+                "На сторінці знайдено назви футбольних клубів."
             )
         else:
             bot.send_message(
