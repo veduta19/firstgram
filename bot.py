@@ -443,7 +443,7 @@ def show_upl_table(message):
             headers={"User-Agent": "Mozilla/5.0"}
         )
 
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             html = response.read().decode("utf-8", errors="ignore")
 
         from bs4 import BeautifulSoup
