@@ -432,6 +432,78 @@ def get_matches(call):
             "❌ Сталася помилка під час отримання матчів."
         )
 
+# Отримання турнірної таблиці УПЛ
+@bot.message_handler(commands=['upltable'])
+def show_upl_table(message):
+    url = "https://upl.ua/ua/tournaments/championship?id=432&tab=table"
+
+    try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        with urllib.request.urlopen(request, timeout=20) as response:
+            html = response.read().decode("utf-8", errors="ignore")
+
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(html, "html.parser")
+
+        target_table = None
+
+        for table in soup.find_all("table"):
+            headers = [
+                cell.get_text(" ", strip=True)
+                for cell in table.find_all("th")
+            ]
+
+            if "Команда" in headers and "Місце" in headers:
+                target_table = table
+                break
+
+        if target_table is None:
+            bot.send_message(
+                message.chat.id,
+                "⚠️ Не вдалося знайти турнірну таблицю на сайті УПЛ."
+            )
+            return
+
+        result = "🇺🇦 ТУРНІРНА ТАБЛИЦЯ УПЛ\n\n"
+
+        for row in target_table.find_all("tr"):
+            cells = row.find_all("td")
+
+            if len(cells) < 10:
+                continue
+
+            values = [
+                cell.get_text(" ", strip=True)
+                for cell in cells
+            ]
+
+            result += (
+                f"{values[0]}. {values[1]}\n"
+                f"І:{values[2]} | В:{values[3]} | "
+                f"Н:{values[4]} | П:{values[5]}\n"
+                f"Голи: {values[6]}:{values[7]} "
+                f"| РМ: {values[8]} | Очки: {values[9]}\n\n"
+            )
+
+        if result == "🇺🇦 ТУРНІРНА ТАБЛИЦЯ УПЛ\n\n":
+            bot.send_message(
+                message.chat.id,
+                "⚠️ Таблицю знайдено, але рядки команд не вдалося прочитати."
+            )
+            return
+
+        bot.send_message(message.chat.id, result)
+
+    except Exception as e:
+        bot.send_message(
+            message.chat.id,
+            f"❌ Помилка отримання таблиці УПЛ:\n{e}"
+        )
+
 
 
 
