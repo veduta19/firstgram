@@ -285,7 +285,7 @@ def ukraine_selection(call):
 # Перевірка вмісту таблиць на сайті УПЛ
 @bot.message_handler(commands=['testupl'])
 def test_upl(message):
-    url = "https://upl.ua/ua"
+    url = "https://upl.ua/ua/tournaments/championship/432/calendar"
 
     try:
         request = urllib.request.Request(
