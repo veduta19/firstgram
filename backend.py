@@ -9,10 +9,20 @@ import time
 from urllib.parse import parse_qsl
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client
 
 app = FastAPI(title="VedBet API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://veduta19.github.io"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"]
+)
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY")
