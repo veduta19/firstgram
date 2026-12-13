@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101510">
+<title>VedBet</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101510;color:white;
+ font-family:Arial,sans-serif;padding-bottom:90px
+}
+header{
+ padding:20px 17px 12px;display:flex;
+ justify-content:space-between;align-items:center
+}
+.logo{font-size:29px;font-weight:900;color:#b7ff65}
+.balance{
+ background:#202920;padding:10px 14px;
+ border-radius:12px;color:#b7ff65;font-weight:bold
+}
+main{padding:10px 15px}
+h2{font-size:21px;margin:17px 0 12px}
+.tabs{display:flex;gap:8px;overflow:auto}
+.tab{
+ border:0;background:#242d23;color:#aaa;
+ padding:11px 16px;border-radius:10px;
+ white-space:nowrap
+}
+.tab.active{background:#b7ff65;color:#101510;font-weight:bold}
+.card{
+ background:#202920;border:1px solid #354033;
+ border-radius:15px;padding:15px;margin:13px 0
+}
+.league{font-size:12px;color:#b7ff65}
+.status{float:right;color:#ff6666;font-size:12px}
+.teams{
+ display:flex;justify-content:space-between;
+ align-items:center;margin:20px 0
+}
+.team{text-align:center;font-weight:bold;flex:1}
+.team span{display:block;font-size:27px;margin-bottom:7px}
+.score{font-size:19px;font-weight:bold}
+.time{font-size:12px;color:#aaa;text-align:center;margin-top:7px}
+.odds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.odd{
+ background:#354334;border:1px solid #465442;
+ border-radius:9px;padding:11px 5px;
+ color:white;font-weight:bold
+}
+.odd small{display:block;color:#b7ff65;margin-top:5px}
+.odd.selected{border:2px solid #b7ff65;background:#40533a}
+#coupon{
+ display:none;background:#202920;padding:16px;
+ border-radius:15px;margin-top:18px
+}
+input{
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #53604c;background:#101510;
+ color:white;font-size:17px;margin:10px 0
+}
+.action{
+ width:100%;padding:14px;border:0;border-radius:10px;
+ background:#b7ff65;color:#101510;
+ font-weight:bold;font-size:16px
+}
+.muted{color:#9ba597;font-size:13px}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#1b231b;border-top:1px solid #354033;
+ display:flex;justify-content:space-around;
+ padding:12px 3px calc(12px + env(safe-area-inset-bottom));
+}
+nav button{
+ border:0;background:none;color:#aaa;font-size:12px
+}
+nav button span{display:block;font-size:21px;margin-bottom:4px}
+nav button.active{color:#b7ff65}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">VedBet</div>
+ <div class="balance">💰 <span id="balance">1 000</span> VC</div>
+</header>
+
+<main>
+ <h2>⚽ Футбол</h2>
+
+ <div class="tabs">
+  <button class="tab active" onclick="filterGames('all',this)">Усі</button>
+  <button class="tab" onclick="filterGames('live',this)">🔴 LIVE</button>
+  <button class="tab" onclick="filterGames('today',this)">Сьогодні</button>
+  <button class="tab" onclick="filterGames('tomorrow',this)">Завтра</button>
+ </div>
+
+ <div id="games"></div>
+
+ <section id="coupon">
+  <h2>🎟️ Купон прогнозу</h2>
+  <div id="selection"></div>
+  <p class="muted">Сума ставки (віртуальні монети)</p>
+  <input id="stake" type="number" min="1" placeholder="Введи суму">
+  <p>Можливий виграш: <b id="potential" style="color:#b7ff65">0 VC</b></p>
+  <button class="action" onclick="placeDemo()">Підтвердити (демо)</button>
+  <p class="muted">Це демонстраційний купон. Реальні ставки поки не приймаються.</p>
+ </section>
+</main>
+
+<nav>
+ <button class="active" onclick="showPage('matches',this)"><span>⚽</span>Матчі</button>
+ <button onclick="showPage('bets',this)"><span>🎟️</span>Ставки</button>
+ <button onclick="showPage('rating',this)"><span>🏆</span>Рейтинг</button>
+ <button onclick="showPage('profile',this)"><span>👤</span>Профіль</button>
+</nav>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+
+const games=[
+ {id:1,league:"Англія · Прем'єр-ліга",home:"Арсенал",away:"Челсі",h:"🔴",a:"🔵",status:"live",time:"63 хв",odds:[1.85,3.40,4.20]},
+ {id:2,league:"Іспанія · Ла Ліга",home:"Реал Мадрид",away:"Барселона",h:"⚪",a:"🔵",status:"today",time:"20:00",odds:[2.10,3.30,2.80]},
+ {id:3,league:"Німеччина · Бундесліга",home:"Баварія",away:"Боруссія",h:"🔴",a:"🟡",status:"tomorrow",time:"18:30",odds:[1.65,4.00,4.50]}
+];
+
+let selected=null;
+let currentFilter="all";
+
+function render(){
+ const list=document.getElementById("games");
+ const filtered=games.filter(g=>currentFilter==="all"||g.status===currentFilter);
+ list.innerHTML=filtered.map(g=>`
+ <div class="card">
+  <div class="league">${g.league}
+   <span class="status">${g.status==="live"?"● LIVE":g.status==="today"?"СЬОГОДНІ":"ЗАВТРА"}</span>
+  </div>
+  <div class="teams">
+   <div class="team"><span>${g.h}</span>${g.home}</div>
+   <div class="score">${g.status==="live"?"2 : 1":"VS"}
+    <div class="time">${g.time}</div>
+   </div>
+   <div class="team"><span>${g.a}</span>${g.away}</div>
+  </div>
+  <div class="odds">
+   ${g.odds.map((o,i)=>`
+    <button class="odd ${selected?.game===g.id&&selected?.index===i?'selected':''}"
+     onclick="choose(${g.id},${i})">
+     ${["1","X","2"][i]}<small>${o.toFixed(2)}</small>
+    </button>`).join("")}
+  </div>
+ </div>`).join("")||'<p class="muted">Немає матчів у цій категорії.</p>';
+}
+
+function filterGames(filter,btn){
+ currentFilter=filter;
+ document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ render();
+}
+
+function choose(id,index){
+ const game=games.find(g=>g.id===id);
+ selected={game:id,index,odds:game.odds[index]};
+ document.getElementById("coupon").style.display="block";
+ document.getElementById("selection").innerText=
+ game.home+" — "+game.away+" | "+["Перемога 1","Нічия","Перемога 2"][index]+
+ " | "+selected.odds.toFixed(2);
+ calculate();
+ render();
+}
+
+function calculate(){
+ const stake=Number(document.getElementById("stake").value)||0;
+ document.getElementById("potential").innerText=
+ selected?(stake*selected.odds).toFixed(2)+" VC":"0 VC";
+}
+document.getElementById("stake").addEventListener("input",calculate);
+
+function placeDemo(){
+ alert("Це лише макет. Система приймання ставок ще розробляється.");
+}
+
+function showPage(page,btn){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ if(page!=="matches"){
+  alert("Розділ буде реалізований на наступному етапі.");
+ }
+}
+render();
+</script>
+</body>
+</html>
