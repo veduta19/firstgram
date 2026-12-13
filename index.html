@@ -205,5 +205,47 @@ function showPage(page,btn){
 }
 render();
 </script>
+ <script>
+async function loginWithTelegram() {
+    const tg = window.Telegram?.WebApp;
+
+    if (!tg || !tg.initData) {
+        console.log("Відкрий VedBet через Telegram");
+        return;
+    }
+
+    tg.ready();
+
+    try {
+        const response = await fetch(
+            "https://firstgram.onrender.com/auth/telegram",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    init_data: tg.initData
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Помилка авторизації");
+        }
+
+        console.log("VedBet: користувача авторизовано", result.profile);
+
+        window.vedbetProfile = result.profile;
+
+    } catch (error) {
+        console.error("Помилка VedBet:", error);
+    }
+}
+
+loginWithTelegram();
+</script>
 </body>
 </html>
