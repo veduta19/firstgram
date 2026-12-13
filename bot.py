@@ -65,7 +65,22 @@ def start(message):
         "Натискай кнопку нижче, щоб продовжити.",
         reply_markup=markup
     )
+# Головне меню
+@bot.message_handler(func=lambda message: message.text == "⚽ Відкрити головне меню")
+def main_menu(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
+    markup.add(types.KeyboardButton("⚽ Віртуальні ставки"))
+    markup.add(types.KeyboardButton("💰 Мій баланс"))
+    markup.add(types.KeyboardButton("🎟️ Мої ставки"))
+    markup.add(types.KeyboardButton("🏆 Футбольні ліги"))
+
+    bot.send_message(
+        message.chat.id,
+        "⚽ Головне меню VedBet\n\n"
+        "Обирай потрібний розділ:",
+        reply_markup=markup
+    )
 
 # Команда допомоги
 @bot.message_handler(commands=['help'])
