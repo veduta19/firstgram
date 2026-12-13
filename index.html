@@ -210,6 +210,8 @@ render();
  <script>
 async function loginWithTelegram() {
     const tg = window.Telegram?.WebApp;
+ alert("Telegram: " + (tg ? "підключено" : "не підключено") +
+      "\nДані користувача: " + (tg?.initData ? "є" : "немає"));
 
     if (!tg || !tg.initData) {
         console.log("Відкрий VedBet через Telegram");
