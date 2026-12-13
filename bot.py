@@ -52,11 +52,18 @@ user_data = {}
 # Команда старт
 @bot.message_handler(commands=['start'])
 def start(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    button = types.KeyboardButton("⚽ Відкрити головне меню")
+    markup.add(button)
+
     bot.send_message(
         message.chat.id,
-        "⚽ Вітаю у футбольній вікторині!\n\n"
-        "Тут ти можеш перевірити свої знання про футбол.\n"
-        "Натискай /quiz, щоб почати гру!"
+        "⚽ Вітаємо у VedBet!\n\n"
+        "Тут ти зможеш робити віртуальні ставки "
+        "на футбольні матчі, прогнозувати результати "
+        "та заробляти віртуальні монети!\n\n"
+        "Натискай кнопку нижче, щоб продовжити.",
+        reply_markup=markup
     )
 
 
