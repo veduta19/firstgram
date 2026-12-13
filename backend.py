@@ -1,20 +1,96 @@
 
+
 import os
-from fastapi import FastAPI
-from supabase import create_client, Client
+import hmac
+import hashlib
+import json
+import time
+
+from urllib.parse import parse_qsl
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from supabase import create_client
 
 app = FastAPI(title="VedBet API")
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY")
+BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-supabase: Client | None = None
+supabase = None
 
 if SUPABASE_URL and SUPABASE_SECRET_KEY:
     supabase = create_client(
         SUPABASE_URL,
         SUPABASE_SECRET_KEY
     )
+
+
+class TelegramAuth(BaseModel):
+    init_data: str
+
+
+def verify_telegram_data(init_data):
+    if not BOT_TOKEN:
+        raise HTTPException(
+            status_code=503,
+            detail="Bot configuration missing"
+        )
+
+    values = dict(parse_qsl(init_data))
+
+    received_hash = values.pop("hash", None)
+
+    if not received_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram data"
+        )
+
+    data_check_string = "\n".join(
+        f"{key}={value}"
+        for key, value in sorted(values.items())
+    )
+
+    secret_key = hmac.new(
+        b"WebAppData",
+        BOT_TOKEN.encode(),
+        hashlib.sha256
+    ).digest()
+
+    calculated_hash = hmac.new(
+        secret_key,
+        data_check_string.encode(),
+        hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(
+        calculated_hash,
+        received_hash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram verification failed"
+        )
+
+    auth_date = int(values.get("auth_date", 0))
+
+    if time.time() - auth_date > 86400 or auth_date > time.time() + 60:
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram data expired"
+        )
+
+    user = json.loads(values.get("user", "{}"))
+
+    if not user.get("id"):
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram user not found"
+        )
+
+    return user
 
 
 @app.get("/")
@@ -33,24 +109,84 @@ def health():
 @app.get("/database-status")
 def database_status():
     if supabase is None:
-        return {
-            "status": "error",
-            "message": "Supabase configuration is missing"
-        }
+        return {"status": "error"}
 
     try:
         supabase.table("profiles").select(
             "id"
         ).limit(1).execute()
 
+        return {"status": "connected"}
+
+    except Exception:
+        return {"status": "error"}
+
+
+@app.post("/auth/telegram")
+def telegram_login(data: TelegramAuth):
+    if supabase is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
+
+    user = verify_telegram_data(data.init_data)
+
+    telegram_id = user["id"]
+    username = user.get("username")
+
+    try:
+        result = (
+            supabase.table("profiles")
+            .select("*")
+            .eq("telegram_id", telegram_id)
+            .limit(1)
+            .execute()
+        )
+
+        if result.data:
+            profile = result.data[0]
+        else:
+            try:
+                supabase.table("profiles").insert({
+                    "telegram_id": telegram_id,
+                    "username": username
+                }).execute()
+            except Exception:
+                # Another request may have created this profile.
+                pass
+
+            result = (
+                supabase.table("profiles")
+                .select("*")
+                .eq("telegram_id", telegram_id)
+                .limit(1)
+                .execute()
+            )
+
+            if not result.data:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Profile creation failed"
+                )
+
+            profile = result.data[0]
+
         return {
-            "status": "connected",
-            "message": "Supabase connection successful!"
+            "status": "success",
+            "profile": {
+                "id": profile["id"],
+                "telegram_id": profile["telegram_id"],
+                "username": profile["username"],
+                "balance": profile["balance"]
+            }
         }
 
-    except Exception as error:
-        return {
-            "status": "error",
-            "message": str(error)
-        }
+    except HTTPException:
+        raise
 
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Database operation failed"
+        )
