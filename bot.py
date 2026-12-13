@@ -22,8 +22,15 @@ bot = telebot.TeleBot(TOKEN)
 # Команда старт
 @bot.message_handler(commands=['start'])
 def start(message):
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    button = types.KeyboardButton("⚽ Відкрити головне меню")
+    markup = types.InlineKeyboardMarkup()
+
+    button = types.InlineKeyboardButton(
+        "🎮 Відкрити VedBet",
+        web_app=types.WebAppInfo(
+            url="https://veduta19.github.io/firstgram/"
+        )
+    )
+
     markup.add(button)
 
     bot.send_message(
@@ -32,9 +39,11 @@ def start(message):
         "Тут ти зможеш робити віртуальні ставки "
         "на футбольні матчі, прогнозувати результати "
         "та заробляти віртуальні монети!\n\n"
-        "Натискай кнопку нижче, щоб продовжити.",
+        "Натискай кнопку нижче, щоб відкрити гру.",
         reply_markup=markup
     )
+
+
 # Головне меню
 @bot.message_handler(func=lambda message: message.text == "⚽ Відкрити головне меню")
 def main_menu(message):
