@@ -235,6 +235,8 @@ async function loginWithTelegram() {
         );
 
         const result = await response.json();
+     alert("Відповідь сервера: " + response.status +
+      "\n" + JSON.stringify(result));
 
         if (!response.ok) {
             throw new Error(result.detail || "Помилка авторизації");
@@ -246,6 +248,7 @@ async function loginWithTelegram() {
 
     } catch (error) {
         console.error("Помилка VedBet:", error);
+alert("Помилка авторизації: " + error.message);
     }
 }
 
