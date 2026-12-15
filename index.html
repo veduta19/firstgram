@@ -175,6 +175,11 @@ function filterGames(filter,btn){
 
 function choose(id,index){
  const game=games.find(g=>g.id===id);
+ if (!game) {
+    alert("Не вдалося знайти матч");
+    window.betSubmitting = false;
+    return;
+}
  selected={game:id,index,odds:game.odds[index]};
  document.getElementById("coupon").style.display="block";
  document.getElementById("selection").innerText=
@@ -191,9 +196,83 @@ function calculate(){
 }
 document.getElementById("stake").addEventListener("input",calculate);
 
-function placeDemo(){
- alert("Це лише макет. Система приймання ставок ще розробляється.");
+async function placeDemo() {
+    if (!selected) {
+        alert("Спочатку вибери результат матчу");
+        return;
+    }
+
+    const tg = window.Telegram?.WebApp;
+
+    if (!tg || !tg.initData) {
+        alert("Відкрий VedBet через Telegram");
+        return;
+    }
+
+    const stake = Number(document.getElementById("stake").value);
+
+    if (!Number.isInteger(stake) || stake <= 0) {
+        alert("Введи правильну суму ставки");
+        return;
+    }
+
+    if (window.betSubmitting) return;
+    window.betSubmitting = true;
+
+    const game = games.find(g => g.id === selected.game);
+ if (!game) {
+    alert("Не вдалося знайти матч");
+    window.betSubmitting = false;
+    return;
 }
+
+    try {
+        const response = await fetch(
+            "https://firstgram.onrender.com/bets/place",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    init_data: tg.initData,
+                    match_id: String(game.id),
+                    match_name: game.home + " — " + game.away,
+                    selection: ["Перемога 1", "Нічия", "Перемога 2"][selected.index],
+                    odds: selected.odds,
+                    stake: stake
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Не вдалося зробити ставку");
+        }
+
+        window.vedbetProfile.balance = result.balance;
+
+        const balanceElement = document.getElementById("balance");
+
+        if (balanceElement) {
+            balanceElement.textContent =
+                Number(result.balance).toLocaleString("uk-UA");
+        }
+
+        alert(
+            "Ставку прийнято!\n" +
+            "Списано: " + stake + " VC\n" +
+            "Можливий виграш: " + result.potential_payout + " VC"
+        );
+
+    } catch (error) {
+        alert("Помилка: " + error.message);
+    } finally {
+        window.betSubmitting = false;
+    }
+}
+
 
 function showPage(page,btn){
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
