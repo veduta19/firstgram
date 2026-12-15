@@ -206,12 +206,11 @@ function showPage(page,btn){
  }
 }
 render();
+
 </script>
- <script>
+<script>
 async function loginWithTelegram() {
     const tg = window.Telegram?.WebApp;
- alert("Telegram: " + (tg ? "підключено" : "не підключено") +
-      "\nДані користувача: " + (tg?.initData ? "є" : "немає"));
 
     if (!tg || !tg.initData) {
         console.log("Відкрий VedBet через Telegram");
@@ -235,7 +234,6 @@ async function loginWithTelegram() {
         );
 
         const result = await response.json();
-     
 
         if (!response.ok) {
             throw new Error(result.detail || "Помилка авторизації");
@@ -247,7 +245,7 @@ async function loginWithTelegram() {
 
     } catch (error) {
         console.error("Помилка VedBet:", error);
-alert("Помилка авторизації: " + error.message);
+        alert("Помилка авторизації: " + error.message);
     }
 }
 
