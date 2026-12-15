@@ -235,8 +235,7 @@ async function loginWithTelegram() {
         );
 
         const result = await response.json();
-     alert("Відповідь сервера: " + response.status +
-      "\n" + JSON.stringify(result));
+     
 
         if (!response.ok) {
             throw new Error(result.detail || "Помилка авторизації");
