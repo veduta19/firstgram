@@ -239,6 +239,11 @@ async function loginWithTelegram() {
         console.log("VedBet: користувача авторизовано", result.profile);
 
         window.vedbetProfile = result.profile;
+     const balanceElement = document.getElementById("balance");
+
+if (balanceElement) {
+    balanceElement.textContent = Number(result.profile.balance).toLocaleString("uk-UA");
+}
 
     } catch (error) {
         console.error("Помилка VedBet:", error);
