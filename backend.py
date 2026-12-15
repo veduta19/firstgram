@@ -39,7 +39,13 @@ if SUPABASE_URL and SUPABASE_SECRET_KEY:
 
 class TelegramAuth(BaseModel):
     init_data: str
-
+class BetRequest(BaseModel):
+    init_data: str
+    match_id: str
+    match_name: str
+    selection: str
+    odds: float
+    stake: int
 
 def verify_telegram_data(init_data):
     if not BOT_TOKEN:
@@ -131,6 +137,7 @@ def database_status():
     except Exception:
         return {"status": "error"}
 
+
 @app.post("/auth/telegram")
 def telegram_login(data: TelegramAuth):
     if supabase is None:
@@ -162,7 +169,6 @@ def telegram_login(data: TelegramAuth):
                     "username": username
                 }).execute()
             except Exception:
-                # Another request may have created this profile.
                 pass
 
             result = (
@@ -198,4 +204,68 @@ def telegram_login(data: TelegramAuth):
         raise HTTPException(
             status_code=500,
             detail="Database operation failed"
+        )
+
+
+@app.post("/bets/place")
+def place_bet(data: BetRequest):
+    if supabase is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
+
+    user = verify_telegram_data(data.init_data)
+    telegram_id = user["id"]
+
+    if data.stake <= 0 or data.odds < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid stake or odds"
+        )
+
+    try:
+        profile_result = (
+            supabase.table("profiles")
+            .select("id")
+            .eq("telegram_id", telegram_id)
+            .limit(1)
+            .execute()
+        )
+
+        if not profile_result.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Profile not found"
+            )
+
+        profile_id = profile_result.data[0]["id"]
+
+        result = supabase.rpc(
+            "place_virtual_bet",
+            {
+                "p_user_id": profile_id,
+                "p_match_id": data.match_id,
+                "p_match_name": data.match_name,
+                "p_selection": data.selection,
+                "p_odds": data.odds,
+                "p_stake": data.stake
+            }
+        ).execute()
+
+        return result.data
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        if "Insufficient balance" in str(error):
+            raise HTTPException(
+                status_code=400,
+                detail="Insufficient balance"
+            )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Bet placement failed"
         )
