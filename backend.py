@@ -131,7 +131,6 @@ def database_status():
     except Exception:
         return {"status": "error"}
 
-
 @app.post("/auth/telegram")
 def telegram_login(data: TelegramAuth):
     if supabase is None:
