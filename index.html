@@ -131,8 +131,6 @@ nav button.active{color:#b7ff65}
 
 <script>
 const tg = window.Telegram?.WebApp;
- alert("Telegram: " + (tg ? "підключено" : "не підключено") +
-      "\nДані користувача: " + (tg?.initData ? "є" : "немає"));
 if(tg){tg.ready();tg.expand();}
 
 const games=[
